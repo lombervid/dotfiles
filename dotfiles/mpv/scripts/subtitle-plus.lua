@@ -9,74 +9,54 @@ local filtered_sub_count = 0
 local filtered_sub_tracks = {}
 
 local function format_track_osd(track, selected_id)
-    local attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
-    local track_info = ""
+    local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
 
+    local track_info = ""
     if track.type == "video" then
         track_info = string.format(" %sx%s %.3f fps", track["demux-w"], track["demux-h"], track["demux-fps"] or 0)
     elseif track.type == "audio" then
         track_info = string.format(" %sch %s Hz", track["demux-channel-count"], track["demux-samplerate"])
     end
 
-    local special = {}
-    for _, attr in ipairs(attributes) do
+    local special_attributes_text = {}
+    for _, attr in ipairs(special_attributes) do
         if track[attr] then
-            table.insert(special, attr)
+            table.insert(special_attributes_text, attr)
         end
     end
 
-    local track_attributes = table.concat(special, " ")
+    local track_attributes = table.concat(special_attributes_text, " ")
     return string.format(
         "%s: %s (%d)%s (%s%s%s%s)%s",
         track.type:gsub("^%l", string.upper),
-        track.id == selected_id and "●" or "○",
+        (track.id == selected_id) and "●" or "○",
         track.id,
         track.title and (" '" .. track.title .. "'") or "",
         track.lang and (track.lang .. " ") or "",
         track.codec,
         track["codec-profile"] and (" [" .. track["codec-profile"] .. "]") or "",
         track_info,
-        track_attributes ~= "" and (" [" .. track_attributes .. "]") or ""
+        (track_attributes ~= "") and (" [" .. track_attributes .. "]") or ""
     )
 end
 
-local function get_filtered_tracks_osd()
-    local output = {}
-
-    local selected_video_id = mp.get_property_number("vid")
-    for _, track in ipairs(video_tracks) do
-        table.insert(output, format_track_osd(track, selected_video_id))
+local function format_track_list_osd(track_list, selected_id)
+    local osd_output = {}
+    for _, track in ipairs(track_list) do
+        table.insert(osd_output, format_track_osd(track, selected_id))
     end
-    table.insert(output, "")
-
-    local selected_audio_id = mp.get_property_number("aid")
-    for _, track in ipairs(audio_tracks) do
-        table.insert(output, format_track_osd(track, selected_audio_id))
-    end
-    table.insert(output, "")
-
-    local selected_sub_id = mp.get_property_number("sid")
-    for _, track in ipairs(filtered_sub_tracks) do
-        table.insert(output, format_track_osd(track, selected_sub_id))
-    end
-
-    return table.concat(output, "\n")
+    return table.concat(osd_output, "\n")
 end
 
-local function show_filtered_track_list()
-    print("show_filtered_track_list")
+local function show_filtered_track_lists()
+    print("show_filtered_track_lists")
+    local osd_output = ""
 
-    mp.osd_message(get_filtered_tracks_osd(), 3)
-    -- print(track_list)
-    -- print(#track_list)
-    -- mp.osd_message(track_list, 3)
+    osd_output = osd_output .. format_track_list_osd(video_tracks, mp.get_property_number("vid")) .. "\n\n"
+    osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("aid")) .. "\n\n"
+    osd_output = osd_output .. format_track_list_osd(filtered_sub_tracks, mp.get_property_number("sid"))
 
-
-    -- print(table.concat(filtered_sub_tracks, "\n"))
-    -- mp.osd_message(table.concat(filtered_sub_tracks, "\n"), 3)
-    -- for _, sub in ipairs(filtered_sub_tracks) do
-    --     mp.osd_message(sub, 3)
-    -- end
+    mp.osd_message(osd_output, 3)
 end
 
 local function get_track_properties(track)
@@ -132,4 +112,4 @@ mp.register_event("file-loaded", function()
 end)
 
 -- mp.add_key_binding('Shift+F9', 'show-filtered-track-list', function() mp.commandv("show-text", ${filtered_sub_tracks}, 5000) end)
-mp.add_key_binding('Shift+F9', 'show-filtered-track-list', show_filtered_track_list, { repeatable = true })
+mp.add_key_binding('Shift+F9', 'show-filtered-track-list', show_filtered_track_lists, { repeatable = true })
