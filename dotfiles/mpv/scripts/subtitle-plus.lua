@@ -1,6 +1,6 @@
 
 local options = {
-    user_slang = { "en", "es", "ja" }
+    slang_filter = mp.get_property_native("slang")
 }
 
 local video_tracks = {}
@@ -91,7 +91,7 @@ local function filter_tracks()
     local tracks = mp.get_property_native("track-list")
     for _, track in ipairs(tracks) do
         if track.type == "sub" then
-            for _, slang in ipairs(options.user_slang) do
+            for _, slang in ipairs(options.slang_filter) do
                 if string.sub(track.lang, 1, #slang) == slang then
                     filtered_sub_count = filtered_sub_count + 1
                     table.insert(filtered_sub_tracks, get_track_properties(track))
