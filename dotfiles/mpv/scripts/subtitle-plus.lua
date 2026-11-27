@@ -11,7 +11,7 @@ local filtered_sub_count = 0
 local filtered_sub_tracks = {}
 local native_keybindings = true
 
-local function format_track_osd(track, selected_id)
+local function format_track_osd(track)
     local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
 
     local track_info = ""
@@ -30,9 +30,7 @@ local function format_track_osd(track, selected_id)
 
     local track_attributes = table.concat(special_attributes_text, " ")
     return string.format(
-        "%s: %s (%d)%s (%s%s%s%s)%s",
-        track.type:gsub("^%l", string.upper),
-        (track.id == selected_id) and "●" or "○",
+        "(%d)%s (%s%s%s%s)%s",
         track.id,
         track.title and (" '" .. track.title .. "'") or "",
         track.lang and (track.lang .. " ") or "",
@@ -43,10 +41,19 @@ local function format_track_osd(track, selected_id)
     )
 end
 
+local function format_track_list_item_osd(track, selected_id)
+    return string.format(
+        "%s: %s %s",
+        track.type:gsub("^%l", string.upper),
+        (track.id == selected_id) and "●" or "○",
+        format_track_osd(track)
+    )
+end
+
 local function format_track_list_osd(track_list, selected_id)
     local osd_output = {}
     for _, track in ipairs(track_list) do
-        table.insert(osd_output, format_track_osd(track, selected_id))
+        table.insert(osd_output, format_track_list_item_osd(track, selected_id))
     end
     return table.concat(osd_output, "\n")
 end
@@ -59,7 +66,7 @@ local function show_filtered_track_lists()
     osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("aid")) .. "\n\n"
     osd_output = osd_output .. format_track_list_osd(filtered_sub_tracks, mp.get_property_number("sid"))
 
-    mp.osd_message(osd_output, 3)
+    mp.osd_message(osd_output, 2)
 end
 
 local function get_track_properties(track)
@@ -125,7 +132,7 @@ local function update_sid()
     local new_sid = (current_subtitle_index > 0) and filtered_sub_tracks[current_subtitle_index].id or 0
     mp.set_property("sid", new_sid)
     if new_sid ~= 0 then
-        mp.osd_message("", 0)
+        mp.osd_message("Subtitles: " .. format_track_osd(filtered_sub_tracks[current_subtitle_index]), 2)
     else
         mp.osd_message("Subtitles: no", 2)
     end
