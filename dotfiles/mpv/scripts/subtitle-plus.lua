@@ -1,8 +1,16 @@
 
+-- ====================
+-- default user options
+-- ====================
+
 local options = {
     slang_filter = mp.get_property_native("slang"),
     exclude_forced = true
 }
+
+-- ====================
+-- declarations
+-- ====================
 
 local video_tracks = {}
 local audio_tracks = {}
@@ -10,6 +18,10 @@ local current_subtitle_index = 0
 local filtered_sub_count = 0
 local filtered_sub_tracks = {}
 local native_keybindings = true
+
+-- ====================
+-- OSD track list
+-- ====================
 
 local function format_track_osd(track)
     local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
@@ -59,15 +71,18 @@ local function format_track_list_osd(track_list, selected_id)
 end
 
 local function show_filtered_track_lists()
-    print("show_filtered_track_lists")
     local osd_output = ""
 
-    osd_output = osd_output .. format_track_list_osd(video_tracks, mp.get_property_number("vid")) .. "\n\n"
-    osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("aid")) .. "\n\n"
-    osd_output = osd_output .. format_track_list_osd(filtered_sub_tracks, mp.get_property_number("sid"))
+    osd_output = osd_output .. format_track_list_osd(video_tracks, mp.get_property_number("current-tracks/video/id")) .. "\n\n"
+    osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("current-tracks/audio/id")) .. "\n\n"
+    osd_output = osd_output .. format_track_list_osd(filtered_sub_tracks, mp.get_property_number("current-tracks/sub/id"))
 
     mp.osd_message(osd_output, 2)
 end
+
+-- ===================
+-- OSD track list
+-- ===================
 
 local function get_track_properties(track)
     local new_track = {
@@ -119,7 +134,7 @@ local function filter_tracks()
 end
 
 local function get_current_subtitle_index()
-    local sid = mp.get_property_number("sid")
+    local sid = mp.get_property_number("current-tracks/sub/id")
     for index, track in ipairs(filtered_sub_tracks) do
         if track.id == sid then
             return index
@@ -148,23 +163,50 @@ local function cycle_subtitle_down()
     update_sid()
 end
 
+local function add_keybindings()
+    native_keybindings = false
+    mp.add_key_binding("F9", "show-filtered-track-list", show_filtered_track_lists, { repeatable = true })
+    mp.add_key_binding("j", "cycle-filtered-sub", cycle_subtitle)
+    mp.add_key_binding("J", "cycle-filtered-sub-down", cycle_subtitle_down)
+    mp.osd_message("Enable subtitle plus keybindings", 2)
+end
+
+local function remove_keybindings()
+    native_keybindings = true
+    mp.remove_key_binding("show-filtered-track-list")
+    mp.remove_key_binding("cycle-filtered-sub")
+    mp.remove_key_binding("cycle-filtered-sub-down")
+    mp.osd_message("Disable subtitle plus keybindings", 2)
+end
+
 local function toggle_keybindings()
     if native_keybindings then
-        native_keybindings = false
-        mp.add_key_binding('F9', 'show-filtered-track-list', show_filtered_track_lists, { repeatable = true })
-        mp.add_key_binding('j', 'cycle-filtered-sub', cycle_subtitle)
-        mp.add_key_binding('J', 'cycle-filtered-sub-down', cycle_subtitle_down)
+        add_keybindings()
     else
-        native_keybindings = true
-        mp.add_key_binding('F9', 'show-track-list', function() mp.osd_message(mp.get_property_osd("track-list"), 2) end)
+        remove_keybindings()
     end
 end
 
-mp.register_event("file-loaded", function()
-    print("main function")
+local function subtitle_plus()
+    mp.unregister_event(subtitle_plus)
     filter_tracks()
     current_subtitle_index = get_current_subtitle_index()
     toggle_keybindings()
-end)
+end
+
+local function new_file_reset()
+    print("new file")
+    video_tracks = {}
+    audio_tracks = {}
+    current_subtitle_index = 0
+    filtered_sub_count = 0
+    filtered_sub_tracks = {}
+    native_keybindings = true
+    remove_keybindings()
+    mp.register_event("playback-restart", subtitle_plus)
+end
+
+mp.register_event("start-file", new_file_reset)
+mp.add_key_binding("Ctrl+j", "toggle-filtered-sub-keybindings", toggle_keybindings)
 -- mp.add_key_binding('Shift+F9', 'show-filtered-track-list', function() mp.commandv("show-text", ${filtered_sub_tracks}, 5000) end)
 mp.add_key_binding('Shift+F9', 'show-filtered-track-list', show_filtered_track_lists, { repeatable = true })
