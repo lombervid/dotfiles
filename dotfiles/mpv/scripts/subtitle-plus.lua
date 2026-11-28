@@ -1,17 +1,42 @@
+local msg = require("mp.msg")
+local options = require("mp.options")
 
--- ====================
+-- ============================
+-- custom string functions
+-- ============================
+
+---@param s string
+---@return string
+function string.trim(s)
+    return (s:gsub("^%s*(.-)%s*$", "%1"))
+end
+
+---@param s string
+---@param sep string
+---@return table
+function string.split(s, sep)
+    local fields = {}
+    local pattern = string.format("[^%s]+", sep)
+    for i in string.gmatch(s, pattern) do
+        local value = i:trim()
+        if value ~= "" then
+            table.insert(fields, value)
+        end
+    end
+    return fields
+end
+
+-- ============================
+-- enf custom string functions
+-- ============================
+
 -- default user options
--- ====================
-
-local options = {
-    slang_filter = mp.get_property_native("slang"),
+local user_opts = {
+    slang_filter = mp.get_property("slang"),
     exclude_forced = true
 }
 
--- ====================
 -- declarations
--- ====================
-
 local video_tracks = {}
 local audio_tracks = {}
 local current_subtitle_index = 0
@@ -19,9 +44,14 @@ local filtered_sub_count = 0
 local filtered_sub_tracks = {}
 local native_keybindings = true
 
--- ====================
+-- read user options
+options.read_options(user_opts, "subtitle-plus")
+-- convert comma-separated string to table
+user_opts.slang_filter = user_opts.slang_filter:split(",")
+
+-- ============================
 -- OSD track list
--- ====================
+-- ============================
 
 local function format_track_osd(track)
     local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
@@ -80,9 +110,9 @@ local function show_filtered_track_lists()
     mp.osd_message(osd_output, 2)
 end
 
--- ===================
--- OSD track list
--- ===================
+-- ============================
+-- End OSD track list
+-- ============================
 
 local function get_track_properties(track)
     local new_track = {
@@ -116,12 +146,12 @@ local function filter_tracks()
     local tracks = mp.get_property_native("track-list")
     for _, track in ipairs(tracks) do
         if track.type == "sub" then
-            if not options.exclude_forced or not track.forced then
-            for _, slang in ipairs(options.slang_filter) do
-                if string.sub(track.lang, 1, #slang) == slang then
-                    filtered_sub_count = filtered_sub_count + 1
-                    table.insert(filtered_sub_tracks, get_track_properties(track))
-                    break
+            if not user_opts.exclude_forced or not track.forced then
+                for _, slang in ipairs(user_opts.slang_filter) do
+                    if string.sub(track.lang, 1, #slang) == slang then
+                        filtered_sub_count = filtered_sub_count + 1
+                        table.insert(filtered_sub_tracks, get_track_properties(track))
+                        break
                     end
                 end
             end
@@ -195,7 +225,7 @@ local function subtitle_plus()
 end
 
 local function new_file_reset()
-    print("new file")
+    msg.info("new file, resetting variables")
     video_tracks = {}
     audio_tracks = {}
     current_subtitle_index = 0
