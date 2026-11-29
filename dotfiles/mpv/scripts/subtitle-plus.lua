@@ -221,6 +221,10 @@ end
 local function subtitle_plus()
     mp.unregister_event(subtitle_plus)
     filter_tracks()
+    if filtered_sub_count == 0 then
+        msg.info("no filtered subtitles")
+        return
+    end
     current_subtitle_index = get_current_subtitle_index()
     toggle_keybindings()
 end
