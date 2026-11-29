@@ -33,16 +33,16 @@ end
 -- default user options
 local user_opts = {
     slang_filter = mp.get_property("slang"),
-    exclude_forced = true
+    exclude_forced_subtitles = true
 }
 
 -- declarations
 local video_tracks = {}
 local audio_tracks = {}
-local current_subtitle_index = 0
-local filtered_sub_count = 0
-local filtered_sub_tracks = {}
-local native_keybindings = true
+local active_subtitle_index = 0
+local total_filtered_subtitles = 0
+local subtitle_tracks = {}
+local are_keybindings_active = false
 
 -- read user options
 options.read_options(user_opts, "subtitle-plus")
@@ -106,7 +106,7 @@ local function show_filtered_track_lists()
 
     osd_output = osd_output .. format_track_list_osd(video_tracks, mp.get_property_number("current-tracks/video/id")) .. "\n\n"
     osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("current-tracks/audio/id")) .. "\n\n"
-    osd_output = osd_output .. format_track_list_osd(filtered_sub_tracks, mp.get_property_number("current-tracks/sub/id"))
+    osd_output = osd_output .. format_track_list_osd(subtitle_tracks, mp.get_property_number("current-tracks/sub/id"))
 
     mp.osd_message(osd_output, 2)
 end
@@ -147,11 +147,11 @@ local function filter_tracks()
     local tracks = mp.get_property_native("track-list")
     for _, track in ipairs(tracks) do
         if track.type == "sub" then
-            if not user_opts.exclude_forced or not track.forced then
+            if not user_opts.exclude_forced_subtitles or not track.forced then
                 for _, slang in ipairs(user_opts.slang_filter) do
                     if string.sub(track.lang, 1, #slang) == slang then
-                        filtered_sub_count = filtered_sub_count + 1
-                        table.insert(filtered_sub_tracks, get_track_properties(track))
+                        total_filtered_subtitles = total_filtered_subtitles + 1
+                        table.insert(subtitle_tracks, get_track_properties(track))
                         break
                     end
                 end
@@ -164,9 +164,9 @@ local function filter_tracks()
     end
 end
 
-local function get_current_subtitle_index()
+local function get_active_subtitle_index()
     local sid = mp.get_property_number("current-tracks/sub/id")
-    for index, track in ipairs(filtered_sub_tracks) do
+    for index, track in ipairs(subtitle_tracks) do
         if track.id == sid then
             return index
         end
@@ -175,27 +175,27 @@ local function get_current_subtitle_index()
 end
 
 local function update_sid()
-    local new_sid = (current_subtitle_index > 0) and filtered_sub_tracks[current_subtitle_index].id or 0
+    local new_sid = (active_subtitle_index > 0) and subtitle_tracks[active_subtitle_index].id or 0
     mp.set_property("sid", new_sid)
     if new_sid ~= 0 then
-        mp.osd_message("Subtitles: " .. format_track_osd(filtered_sub_tracks[current_subtitle_index]), 2)
+        mp.osd_message("Subtitles: " .. format_track_osd(subtitle_tracks[active_subtitle_index]), 2)
     else
         mp.osd_message("Subtitles: no", 2)
     end
 end
 
 local function cycle_subtitle()
-    current_subtitle_index = (current_subtitle_index < filtered_sub_count) and (current_subtitle_index + 1) or 0
+    active_subtitle_index = (active_subtitle_index < total_filtered_subtitles) and (active_subtitle_index + 1) or 0
     update_sid()
 end
 
 local function cycle_subtitle_down()
-    current_subtitle_index = (current_subtitle_index > 0) and (current_subtitle_index - 1) or filtered_sub_count
+    active_subtitle_index = (active_subtitle_index > 0) and (active_subtitle_index - 1) or total_filtered_subtitles
     update_sid()
 end
 
 local function add_keybindings()
-    native_keybindings = false
+    are_keybindings_active = true
     mp.add_key_binding("F9", "show-filtered-track-list", show_filtered_track_lists, { repeatable = true })
     mp.add_key_binding("j", "cycle-filtered-sub", cycle_subtitle)
     mp.add_key_binding("J", "cycle-filtered-sub-down", cycle_subtitle_down)
@@ -203,7 +203,7 @@ local function add_keybindings()
 end
 
 local function remove_keybindings()
-    native_keybindings = true
+    are_keybindings_active = false
     mp.remove_key_binding("show-filtered-track-list")
     mp.remove_key_binding("cycle-filtered-sub")
     mp.remove_key_binding("cycle-filtered-sub-down")
@@ -211,10 +211,10 @@ local function remove_keybindings()
 end
 
 local function toggle_keybindings()
-    if native_keybindings then
-        add_keybindings()
-    else
+    if are_keybindings_active then
         remove_keybindings()
+    else
+        add_keybindings()
     end
 end
 
@@ -225,11 +225,11 @@ local function subtitle_plus()
         return
     end
     filter_tracks()
-    if filtered_sub_count == 0 then
+    if total_filtered_subtitles == 0 then
         msg.info("no filtered subtitles tracks")
         return
     end
-    current_subtitle_index = get_current_subtitle_index()
+    active_subtitle_index = get_active_subtitle_index()
     toggle_keybindings()
 end
 
@@ -237,10 +237,10 @@ local function new_file_reset()
     msg.info("new file, resetting variables")
     video_tracks = {}
     audio_tracks = {}
-    current_subtitle_index = 0
-    filtered_sub_count = 0
-    filtered_sub_tracks = {}
-    native_keybindings = true
+    active_subtitle_index = 0
+    total_filtered_subtitles = 0
+    subtitle_tracks = {}
+    are_keybindings_active = false
     remove_keybindings()
     mp.register_event("playback-restart", subtitle_plus)
 end
