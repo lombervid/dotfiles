@@ -33,11 +33,15 @@ end
 -- default user options
 local user_opts = {
     slang_filter = mp.get_property("slang"),
-    exclude_forced_subtitles = true,
+    include_forced_subtitles = false,
     use_real_track_identifiers = false,
+    add_toggle_key_binding = true,
+    toggle_key_binding = "Ctrl+j",
+    add_full_track_list_key_binding = true,
+    full_track_list_key_binding = "Shift+F9",
 }
 
--- declarations
+-- variable declarations
 local video_tracks = {}
 local audio_tracks = {}
 local active_subtitle_index = 0
@@ -151,7 +155,7 @@ local function filter_tracks()
     local s_index, a_index, v_index = 1, 1, 1
     for _, track in ipairs(tracks) do
         if track.type == "sub" then
-            if not user_opts.exclude_forced_subtitles or not track.forced then
+            if not track.forced or user_opts.include_forced_subtitles then
                 for _, slang in ipairs(user_opts.slang_filter) do
                     if string.sub(track.lang, 1, #slang) == slang then
                         total_filtered_subtitles = total_filtered_subtitles + 1
@@ -209,6 +213,13 @@ local function add_keybindings()
     mp.add_key_binding("j", "cycle-filtered-sub", cycle_subtitle)
     mp.add_key_binding("J", "cycle-filtered-sub-down", cycle_subtitle_down)
     mp.osd_message("Enable subtitle plus keybindings", 2)
+    if user_opts.add_full_track_list_key_binding then
+        mp.add_key_binding(
+            user_opts.full_track_list_key_binding,
+            "show-track-list",
+            function() mp.osd_message(mp.get_property_osd("track-list"), 2) end
+        )
+    end
     are_keybindings_active = true
 end
 
@@ -219,6 +230,7 @@ local function remove_keybindings()
     mp.remove_key_binding("show-filtered-track-list")
     mp.remove_key_binding("cycle-filtered-sub")
     mp.remove_key_binding("cycle-filtered-sub-down")
+    mp.remove_key_binding("show-track-list")
     mp.osd_message("Disable subtitle plus keybindings", 2)
     are_keybindings_active = false
 end
@@ -261,5 +273,7 @@ local function new_file_reset()
 end
 
 mp.register_event("start-file", new_file_reset)
-mp.add_key_binding("Ctrl+j", "toggle-filtered-sub-keybindings", toggle_keybindings)
-mp.add_key_binding('Shift+F9', 'show-track-list', function() mp.osd_message(mp.get_property_osd("track-list"), 2) end)
+
+if user_opts.add_toggle_key_binding then
+    mp.add_key_binding(user_opts.toggle_key_binding, "toggle-filtered-sub-keybindings", toggle_keybindings)
+end
