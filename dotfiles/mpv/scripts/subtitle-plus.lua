@@ -48,6 +48,8 @@ local active_subtitle_index = 0
 local total_filtered_subtitles = 0
 local subtitle_tracks = {}
 local are_keybindings_active = false
+-- user key bindings preference
+local are_user_keybindings_active = true
 
 -- read user options
 options.read_options(user_opts, "subtitle-plus")
@@ -221,6 +223,7 @@ local function add_keybindings()
         )
     end
     are_keybindings_active = true
+    are_user_keybindings_active = true
 end
 
 local function remove_keybindings()
@@ -233,6 +236,7 @@ local function remove_keybindings()
     mp.remove_key_binding("show-track-list")
     mp.osd_message("Disable subtitle plus keybindings", 2)
     are_keybindings_active = false
+    are_user_keybindings_active = false
 end
 
 local function toggle_keybindings()
@@ -257,7 +261,9 @@ local function subtitle_plus()
         return
     end
     active_subtitle_index = get_active_subtitle_index()
-    add_keybindings()
+    if are_user_keybindings_active then
+        add_keybindings()
+    end
 end
 
 local function new_file_reset()
