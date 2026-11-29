@@ -54,7 +54,7 @@ user_opts.slang_filter = user_opts.slang_filter:split(",")
 -- ============================
 
 local function format_track_osd(track)
-    local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original" }
+    local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original", "external" }
 
     local track_info = ""
     if track.type == "video" then
@@ -238,5 +238,4 @@ end
 
 mp.register_event("start-file", new_file_reset)
 mp.add_key_binding("Ctrl+j", "toggle-filtered-sub-keybindings", toggle_keybindings)
--- mp.add_key_binding('Shift+F9', 'show-filtered-track-list', function() mp.commandv("show-text", ${filtered_sub_tracks}, 5000) end)
-mp.add_key_binding('Shift+F9', 'show-filtered-track-list', show_filtered_track_lists, { repeatable = true })
+mp.add_key_binding('Shift+F9', 'show-track-list', function() mp.osd_message(mp.get_property_osd("track-list"), 2) end)
