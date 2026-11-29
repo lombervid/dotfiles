@@ -33,7 +33,8 @@ end
 -- default user options
 local user_opts = {
     slang_filter = mp.get_property("slang"),
-    exclude_forced_subtitles = true
+    exclude_forced_subtitles = true,
+    use_real_track_identifiers = false,
 }
 
 -- declarations
@@ -74,7 +75,7 @@ local function format_track_osd(track)
     local track_attributes = table.concat(special_attributes_text, " ")
     return string.format(
         "(%d)%s (%s%s%s%s)%s",
-        track.id,
+        track.order,
         track.title and (" '" .. track.title .. "'") or "",
         track.lang and (track.lang .. " ") or "",
         track.codec,
@@ -115,9 +116,11 @@ end
 -- End OSD track list
 -- ============================
 
-local function get_track_properties(track)
+local function get_track_properties(track, index)
+    local order = user_opts.use_real_track_identifiers and track.id or index
     local new_track = {
         id = track.id,
+        order = order or track.id,
         type = track.type,
         lang = track.lang,
         title = track.title or nil,
@@ -128,7 +131,7 @@ local function get_track_properties(track)
         codec = track.codec,
         ["codec-profile"] = track["codec-profile"],
         ["visual-impaired"] = track["visual-impaired"] or false,
-        ["hearing-impaired"] = track["hearing-impaired"] or false
+        ["hearing-impaired"] = track["hearing-impaired"] or false,
     }
 
     if track.type == "video" then
@@ -145,21 +148,25 @@ end
 
 local function filter_tracks()
     local tracks = mp.get_property_native("track-list")
+    local s_index, a_index, v_index = 1, 1, 1
     for _, track in ipairs(tracks) do
         if track.type == "sub" then
             if not user_opts.exclude_forced_subtitles or not track.forced then
                 for _, slang in ipairs(user_opts.slang_filter) do
                     if string.sub(track.lang, 1, #slang) == slang then
                         total_filtered_subtitles = total_filtered_subtitles + 1
-                        table.insert(subtitle_tracks, get_track_properties(track))
+                        table.insert(subtitle_tracks, get_track_properties(track, s_index))
+                        s_index = s_index + 1
                         break
                     end
                 end
             end
         elseif track.type == "video" then
-            table.insert(video_tracks, get_track_properties(track))
+            table.insert(video_tracks, get_track_properties(track, v_index))
+            v_index = v_index + 1
         elseif track.type == "audio" then
-            table.insert(audio_tracks, get_track_properties(track))
+            table.insert(audio_tracks, get_track_properties(track, a_index))
+            a_index = a_index + 1
         end
     end
 end
