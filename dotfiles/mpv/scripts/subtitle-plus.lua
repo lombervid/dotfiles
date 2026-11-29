@@ -32,7 +32,7 @@ end
 
 -- default user options
 local user_opts = {
-    slang_filter = mp.get_property("slang"),
+    slang_filter = mp.get_property_native("slang"),
     exclude_forced = true
 }
 
@@ -46,8 +46,11 @@ local native_keybindings = true
 
 -- read user options
 options.read_options(user_opts, "subtitle-plus")
+
 -- convert comma-separated string to table
-user_opts.slang_filter = user_opts.slang_filter:split(",")
+if type(user_opts.slang_filter) == "string" then
+    user_opts.slang_filter = user_opts.slang_filter:split(",")
+end
 
 -- ============================
 -- OSD track list
