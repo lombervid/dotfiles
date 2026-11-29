@@ -202,19 +202,25 @@ local function cycle_subtitle_down()
 end
 
 local function add_keybindings()
-    are_keybindings_active = true
+    if are_keybindings_active then
+        return
+    end
     mp.add_key_binding("F9", "show-filtered-track-list", show_filtered_track_lists, { repeatable = true })
     mp.add_key_binding("j", "cycle-filtered-sub", cycle_subtitle)
     mp.add_key_binding("J", "cycle-filtered-sub-down", cycle_subtitle_down)
     mp.osd_message("Enable subtitle plus keybindings", 2)
+    are_keybindings_active = true
 end
 
 local function remove_keybindings()
-    are_keybindings_active = false
+    if not are_keybindings_active then
+        return
+    end
     mp.remove_key_binding("show-filtered-track-list")
     mp.remove_key_binding("cycle-filtered-sub")
     mp.remove_key_binding("cycle-filtered-sub-down")
     mp.osd_message("Disable subtitle plus keybindings", 2)
+    are_keybindings_active = false
 end
 
 local function toggle_keybindings()
@@ -229,15 +235,17 @@ local function subtitle_plus()
     mp.unregister_event(subtitle_plus)
     if #user_opts.slang_filter == 0 then
         msg.info("no languages to filter")
+        remove_keybindings()
         return
     end
     filter_tracks()
     if total_filtered_subtitles == 0 then
         msg.info("no filtered subtitles tracks")
+        remove_keybindings()
         return
     end
     active_subtitle_index = get_active_subtitle_index()
-    toggle_keybindings()
+    add_keybindings()
 end
 
 local function new_file_reset()
