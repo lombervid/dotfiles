@@ -220,9 +220,13 @@ end
 
 local function subtitle_plus()
     mp.unregister_event(subtitle_plus)
+    if #user_opts.slang_filter == 0 then
+        msg.info("no languages to filter")
+        return
+    end
     filter_tracks()
     if filtered_sub_count == 0 then
-        msg.info("no filtered subtitles")
+        msg.info("no filtered subtitles tracks")
         return
     end
     current_subtitle_index = get_current_subtitle_index()
