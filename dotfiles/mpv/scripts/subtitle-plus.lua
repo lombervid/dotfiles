@@ -179,12 +179,16 @@ end
 
 local function get_active_subtitle_index()
     local sid = mp.get_property_number("current-tracks/sub/id")
+    local active = 0.5
     for index, track in ipairs(subtitle_tracks) do
         if track.id == sid then
             return index
+        elseif track.id > sid then
+            return active
         end
+        active = index + 0.5
     end
-    return 0
+    return active
 end
 
 local function update_sid()
@@ -198,12 +202,20 @@ local function update_sid()
 end
 
 local function cycle_subtitle()
-    active_subtitle_index = (active_subtitle_index < total_filtered_subtitles) and (active_subtitle_index + 1) or 0
+    -- if it is a fractional number, round it up, otherwise add 1
+    active_subtitle_index = (active_subtitle_index % 1 == 0) and (active_subtitle_index + 1) or math.ceil(active_subtitle_index)
+    if active_subtitle_index > total_filtered_subtitles then
+        active_subtitle_index = 0
+    end
     update_sid()
 end
 
 local function cycle_subtitle_down()
-    active_subtitle_index = (active_subtitle_index > 0) and (active_subtitle_index - 1) or total_filtered_subtitles
+    -- if it is a fractional number, round it down, otherwise subtract 1
+    active_subtitle_index = (active_subtitle_index % 1 == 0) and (active_subtitle_index - 1) or math.floor(active_subtitle_index)
+    if active_subtitle_index < 0 then
+        active_subtitle_index = total_filtered_subtitles
+    end
     update_sid()
 end
 
