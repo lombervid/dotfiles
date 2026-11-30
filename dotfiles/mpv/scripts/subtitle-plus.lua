@@ -221,7 +221,8 @@ local function add_keybindings()
         mp.add_key_binding(
             user_opts.full_track_list_key_binding,
             "show-track-list",
-            function() mp.osd_message(mp.get_property_osd("track-list"), 2) end
+            function() mp.osd_message(mp.get_property_osd("track-list"), 2) end,
+            { repeatable = true }
         )
     end
     active_subtitle_index = get_active_subtitle_index()
