@@ -211,6 +211,8 @@ local function add_keybindings()
     if are_keybindings_active then
         return
     end
+
+    are_keybindings_active = true
     mp.add_key_binding("F9", "show-filtered-track-list", show_filtered_track_lists, { repeatable = true })
     mp.add_key_binding("j", "cycle-filtered-sub", cycle_subtitle)
     mp.add_key_binding("J", "cycle-filtered-sub-down", cycle_subtitle_down)
@@ -222,45 +224,46 @@ local function add_keybindings()
             function() mp.osd_message(mp.get_property_osd("track-list"), 2) end
         )
     end
-    are_keybindings_active = true
-    are_user_keybindings_active = true
+    active_subtitle_index = get_active_subtitle_index()
 end
 
 local function remove_keybindings()
     if not are_keybindings_active then
         return
     end
+
+    are_keybindings_active = false
     mp.remove_key_binding("show-filtered-track-list")
     mp.remove_key_binding("cycle-filtered-sub")
     mp.remove_key_binding("cycle-filtered-sub-down")
     mp.remove_key_binding("show-track-list")
     mp.osd_message("Disable subtitle plus keybindings", 2)
-    are_keybindings_active = false
-    are_user_keybindings_active = false
 end
 
 local function toggle_keybindings()
     if are_keybindings_active then
+        are_user_keybindings_active = false
         remove_keybindings()
     else
+        are_user_keybindings_active = true
         add_keybindings()
     end
 end
 
 local function subtitle_plus()
     mp.unregister_event(subtitle_plus)
+
     if #user_opts.slang_filter == 0 then
         msg.info("no languages to filter")
-        remove_keybindings()
         return
     end
+
     filter_tracks()
     if total_filtered_subtitles == 0 then
         msg.info("no filtered subtitles tracks")
-        remove_keybindings()
         return
     end
-    active_subtitle_index = get_active_subtitle_index()
+
     if are_user_keybindings_active then
         add_keybindings()
     end
@@ -270,9 +273,9 @@ local function new_file_reset()
     msg.info("new file, resetting variables")
     video_tracks = {}
     audio_tracks = {}
+    subtitle_tracks = {}
     active_subtitle_index = 0
     total_filtered_subtitles = 0
-    subtitle_tracks = {}
     are_keybindings_active = false
     remove_keybindings()
     mp.register_event("playback-restart", subtitle_plus)
