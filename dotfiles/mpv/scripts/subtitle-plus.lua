@@ -82,12 +82,12 @@ local function format_track_osd(track)
     return string.format(
         "(%d)%s (%s%s%s%s)%s",
         track.order,
-        track.title and (" '" .. track.title .. "'") or "",
-        track.lang and (track.lang .. " ") or "",
+        track.title and (" '"..track.title.."'") or "",
+        track.lang and (track.lang.." ") or "",
         track.codec,
-        track["codec-profile"] and (" [" .. track["codec-profile"] .. "]") or "",
+        track["codec-profile"] and (" ["..track["codec-profile"].."]") or "",
         track_info,
-        (track_attributes ~= "") and (" [" .. track_attributes .. "]") or ""
+        (track_attributes ~= "") and (" ["..track_attributes.."]") or ""
     )
 end
 
@@ -111,9 +111,9 @@ end
 local function show_filtered_track_lists()
     local osd_output = ""
 
-    osd_output = osd_output .. format_track_list_osd(video_tracks, mp.get_property_number("current-tracks/video/id")) .. "\n\n"
-    osd_output = osd_output .. format_track_list_osd(audio_tracks, mp.get_property_number("current-tracks/audio/id")) .. "\n\n"
-    osd_output = osd_output .. format_track_list_osd(subtitle_tracks, mp.get_property_number("current-tracks/sub/id"))
+    osd_output = osd_output..format_track_list_osd(video_tracks, mp.get_property_number("current-tracks/video/id")).."\n\n"
+    osd_output = osd_output..format_track_list_osd(audio_tracks, mp.get_property_number("current-tracks/audio/id")).."\n\n"
+    osd_output = osd_output..format_track_list_osd(subtitle_tracks, mp.get_property_number("current-tracks/sub/id"))
 
     mp.osd_message(osd_output, 2)
 end
@@ -195,7 +195,7 @@ local function update_sid()
     local new_sid = (active_subtitle_index > 0) and subtitle_tracks[active_subtitle_index].id or 0
     mp.set_property("sid", new_sid)
     if new_sid ~= 0 then
-        mp.osd_message("Subtitles: " .. format_track_osd(subtitle_tracks[active_subtitle_index]), 2)
+        mp.osd_message("Subtitles: "..format_track_osd(subtitle_tracks[active_subtitle_index]), 2)
     else
         mp.osd_message("Subtitles: no", 2)
     end
