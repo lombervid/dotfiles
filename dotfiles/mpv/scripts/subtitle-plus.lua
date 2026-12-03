@@ -65,7 +65,7 @@ local function format_track_osd(track)
     local special_attributes = { "default", "visual-impaired", "hearing-impaired", "forced", "original", "external" }
 
     local track_info = ""
-    if track.type == "video" then
+    if track.type == "video" and not track.image then
         track_info = string.format(" %sx%s %.3f fps", track["demux-w"], track["demux-h"], track["demux-fps"] or 0)
     elseif track.type == "audio" then
         track_info = string.format(" %sch %s Hz", track["demux-channel-count"], track["demux-samplerate"])
@@ -94,7 +94,7 @@ end
 local function format_track_list_item_osd(track, selected_id)
     return string.format(
         "%s: %s %s",
-        track.type:gsub("^%l", string.upper),
+        track.image and "Image" or track.type:gsub("^%l", string.upper),
         (track.id == selected_id) and "●" or "○",
         format_track_osd(track)
     )
@@ -130,10 +130,13 @@ local function get_track_properties(track, index)
         type = track.type,
         lang = track.lang,
         title = track.title or nil,
+        image = track.image,
+        albumart = track.albumart,
         default = track.default,
         forced = track.forced,
         external = track.external or false,
         original = track.original or false,
+        commentary = track.commentary or false,
         codec = track.codec,
         ["codec-profile"] = track["codec-profile"],
         ["visual-impaired"] = track["visual-impaired"] or false,
