@@ -62,7 +62,7 @@ user_opts.slang_filter = user_opts.slang_filter:split(",")
 -- ============================
 
 local function format_track_osd(track)
-    local special_attributes = { "visual-impaired", "hearing-impaired", "forced", "default", "original", "external" }
+    local special_attributes = { "default", "visual-impaired", "hearing-impaired", "forced", "original", "external" }
 
     local track_info = ""
     if track.type == "video" then
